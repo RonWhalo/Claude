@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoF Release Health</title>
+<style>
+  :root {
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;
+    --series-2: #1baf7a;
+    --series-3: #eda100;
+    --series-4: #008300;
+    --series-5: #4a3aa7;
+    --series-6: #e34948;
+    --deemph: #c3c2b7;
+    --good: #006300;
+    --bad: #d03b3b;
+    --status-warning: #fab219;
+    --wash-opacity: 0.10;
+    --tooltip-bg: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5;
+      --series-2: #199e70;
+      --series-3: #c98500;
+      --series-4: #008300;
+      --series-5: #9085e9;
+      --series-6: #e66767;
+      --deemph: #52514e;
+      --good: #0ca30c;
+      --bad: #d03b3b;
+      --tooltip-bg: #262624;
+    }
+  }
+  :root[data-theme="light"] {
+    --surface-1: #fcfcfb; --page: #f9f9f7; --text-primary: #0b0b0b;
+    --text-secondary: #52514e; --text-muted: #898781; --grid: #e1e0d9;
+    --baseline: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6; --series-2: #1baf7a; --series-3: #eda100;
+    --series-4: #008300; --series-5: #4a3aa7; --series-6: #e34948;
+    --deemph: #c3c2b7; --good: #006300; --bad: #d03b3b; --tooltip-bg: #ffffff;
+  }
+  :root[data-theme="dark"] {
+    --surface-1: #1a1a19; --page: #0d0d0d; --text-primary: #ffffff;
+    --text-secondary: #c3c2b7; --text-muted: #898781; --grid: #2c2c2a;
+    --baseline: #383835; --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #199e70; --series-3: #c98500;
+    --series-4: #008300; --series-5: #9085e9; --series-6: #e66767;
+    --deemph: #52514e; --good: #0ca30c; --bad: #d03b3b; --tooltip-bg: #262624;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 24px 56px; }
+
+  header.page { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  header.page h1 { font-size: 20px; font-weight: 650; margin: 0; }
+  header.page .sub { color: var(--text-secondary); font-size: 13px; }
+  header.page .spacer { flex: 1; }
+  .stamp { color: var(--text-muted); font-size: 12px; }
+  .theme-btn {
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+    border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+
+  .banner {
+    margin: 12px 0 16px; padding: 8px 12px; border: 1px solid var(--border);
+    border-left: 3px solid var(--status-warning); border-radius: 8px;
+    background: var(--surface-1); color: var(--text-secondary); font-size: 13px;
+  }
+  .banner strong { color: var(--text-primary); font-weight: 600; }
+
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+  .filters .grp { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+  .filters button.seg {
+    border: 0; background: transparent; color: var(--text-secondary);
+    padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .filters button.seg + button.seg { border-left: 1px solid var(--border); }
+  .filters button.seg[aria-pressed="true"] { color: var(--text-primary); font-weight: 600; background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+  .filters select {
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px;
+  }
+  .filters .lbl { color: var(--text-muted); font-size: 12px; margin-left: 8px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px 10px; min-width: 0;
+  }
+  .tile .t-label { font-size: 12px; color: var(--text-secondary); }
+  .tile .t-value { font-size: 26px; font-weight: 600; margin-top: 2px; letter-spacing: -0.01em; }
+  .tile .t-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .tile .t-delta { font-size: 12px; font-weight: 600; }
+  .tile .t-delta .vs { color: var(--text-muted); font-weight: 400; }
+  .tile .t-delta.up-good, .tile .t-delta.down-good { color: var(--good); }
+  .tile .t-delta.up-bad, .tile .t-delta.down-bad { color: var(--bad); }
+  .tile svg.spark { display: block; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px 8px; margin-bottom: 12px; min-width: 0; position: relative;
+  }
+  .card h2 { font-size: 14px; font-weight: 650; margin: 0; }
+  .card .desc { font-size: 12px; color: var(--text-muted); margin: 1px 0 8px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 2px 0 6px; }
+  .legend .key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .legend .key .ln { width: 14px; height: 2px; border-radius: 1px; }
+  .legend .key .sw { width: 10px; height: 10px; border-radius: 3px; }
+
+  .chart-box { position: relative; }
+  .chart-box svg { display: block; width: 100%; height: auto; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--tooltip-bg); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14); padding: 7px 10px; font-size: 12px; min-width: 130px;
+  }
+  .tooltip .tt-title { color: var(--text-muted); margin-bottom: 4px; font-size: 11px; }
+  .tooltip .tt-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .tooltip .tt-key { width: 10px; height: 2px; border-radius: 1px; flex: none; }
+  .tooltip .tt-name { color: var(--text-secondary); }
+  .tooltip .tt-val { margin-left: auto; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  details.tblview { margin: 4px -4px 6px; }
+  details.tblview summary { cursor: pointer; font-size: 12px; color: var(--text-muted); padding: 4px; user-select: none; }
+  details.tblview summary:hover { color: var(--text-secondary); }
+  .tblwrap { overflow-x: auto; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 12px; }
+  table.data th, table.data td { padding: 4px 10px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data thead th { color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--grid); }
+  table.data tbody tr + tr td { border-top: 1px solid var(--grid); }
+
+  .card.tablecard { padding-bottom: 14px; }
+  .card.tablecard table.data { font-size: 13px; }
+  .vchip { display: inline-flex; align-items: center; gap: 6px; }
+  .vchip .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .axis-t { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .dlabel { fill: var(--text-secondary); font-size: 11px; font-weight: 600; }
+
+  footer.page { color: var(--text-muted); font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap viz-root">
+  <header class="page">
+    <h1>FoF Release Health</h1>
+    <span class="sub">Fish of Fortune · release adoption, stability, retention &amp; FTUE by version</span>
+    <span class="spacer"></span>
+    <span class="stamp" id="stamp"></span>
+    <button class="theme-btn" id="themeBtn" type="button">Theme: auto</button>
+  </header>
+
+  <div class="banner" id="sampleBanner">
+    <strong>Preview build — illustrative data.</strong>
+    Charts render deterministic sample data until this tool is wired to live Mixpanel metrics via Whalo Brain
+    (simulator traffic and the TestingUsers cohort will be excluded at the query layer).
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="grp" role="group" aria-label="Date range" id="rangeGrp">
+      <button class="seg" type="button" data-days="7">7d</button>
+      <button class="seg" type="button" data-days="14">14d</button>
+      <button class="seg" type="button" data-days="30" aria-pressed="true">30d</button>
+    </div>
+    <select id="platformSel" aria-label="Platform">
+      <option value="all">All platforms</option>
+      <option value="ios">iOS</option>
+      <option value="android">Android</option>
+    </select>
+    <span class="lbl">Scopes every tile, chart and table below.</span>
+  </div>
+
+  <section class="tiles" id="tiles" aria-label="Key metrics"></section>
+
+  <section class="grid2">
+    <div class="card" data-metric-id="adoption_by_version"
+         data-metric-desc="Share of DAU on each release version per day (last N days), latest 5 versions + Other">
+      <h2>Version adoption</h2>
+      <div class="desc">Share of DAU per release version</div>
+      <div class="legend" data-legend></div>
+      <div class="chart-box" data-chart></div>
+      <details class="tblview"><summary>View data table</summary><div class="tblwrap" data-table></div></details>
+    </div>
+
+    <div class="card" data-metric-id="crash_free_sessions_by_version"
+         data-metric-desc="Percent of sessions without crash/fatal error, per version per day">
+      <h2>Crash-free sessions</h2>
+      <div class="desc">% of sessions without a crash, by version</div>
+      <div class="legend" data-legend></div>
+      <div class="chart-box" data-chart></div>
+      <details class="tblview"><summary>View data table</summary><div class="tblwrap" data-table></div></details>
+    </div>
+
+    <div class="card" data-metric-id="retention_curve_by_version"
+         data-metric-desc="Classic retention D1/D3/D7/D14/D30 for installs on each version">
+      <h2>Retention by version</h2>
+      <div class="desc">Dn retention of new users, per install version</div>
+      <div class="legend" data-legend></div>
+      <div class="chart-box" data-chart></div>
+      <details class="tblview"><summary>View data table</summary><div class="tblwrap" data-table></div></details>
+    </div>
+
+    <div class="card" data-metric-id="ftue_funnel_version_compare"
+         data-metric-desc="FTUE funnel step conversion, latest version vs previous version">
+      <h2>FTUE funnel — latest vs previous</h2>
+      <div class="desc">% of new users reaching each first-time-user-experience step</div>
+      <div class="legend" data-legend></div>
+      <div class="chart-box" data-chart></div>
+      <details class="tblview"><summary>View data table</summary><div class="tblwrap" data-table></div></details>
+    </div>
+  </section>
+
+  <div class="card tablecard" data-metric-id="version_summary_table"
+       data-metric-desc="Per-version rollup: users, adoption, crash-free, D1, D7, FTUE completion">
+    <h2>Version summary</h2>
+    <div class="desc">Rollup over the selected range</div>
+    <div class="tblwrap" id="summaryTbl"></div>
+  </div>
+
+  <footer class="page">
+    fof-release-health · rebuilt preview · data slots: adoption_by_version, crash_free_sessions_by_version,
+    retention_curve_by_version, ftue_funnel_version_compare, version_summary_table
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   FoF Release Health — self-contained dashboard.
+   DATA: deterministic sample generator below. To go live, replace
+   buildData() output with metrics wired by Whalo Brain enliven
+   (see data-metric-id slots on each card).
+   ================================================================ */
+
+// --- deterministic PRNG (mulberry32) so the sample render is stable ---
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const END_DATE = new Date("2026-07-07T00:00:00Z"); // fixed sample end date
+const MAX_DAYS = 30;
+
+const VERSIONS = [
+  { id: "3.24.0", released: 24 },  // days before END_DATE
+  { id: "3.23.1", released: 31 },
+  { id: "3.23.0", released: 45 },
+  { id: "3.22.0", released: 66 },
+  { id: "3.21.0", released: 92 },
+];
+const OTHER = "Older";
+const SERIES_VARS = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"];
+const FTUE_STEPS = ["Install", "Loading done", "Tutorial start", "First spin", "Tutorial done", "Level 2", "Day-1 return"];
+
+function fmtDate(d) { return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+function isoDate(d) { return d.toISOString().slice(0, 10); }
+function fmtK(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e4) return Math.round(n / 1e3) + "K";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.round(n));
+}
+function fmtPct(n, d) { return n.toFixed(d === undefined ? 1 : d) + "%"; }
+
+// --- sample data --------------------------------------------------
+function buildData(platform) {
+  const r = rng(platform === "ios" ? 11 : platform === "android" ? 22 : 7);
+  const scale = platform === "ios" ? 0.42 : platform === "android" ? 0.58 : 1;
+  const days = [];
+  for (let i = MAX_DAYS - 1; i >= 0; i--) {
+    const d = new Date(END_DATE.getTime() - i * 86400000);
+    days.push(d);
+  }
+  // adoption: logistic ramp per version from its release day
+  const adoption = days.map((d, di) => {
+    const ageOf = v => (MAX_DAYS - 1 - di) * -1 + (v.released); // days since release at this date
+    const raw = VERSIONS.map(v => {
+      const age = v.released - (MAX_DAYS - 1 - di);
+      if (age < 0) return 0.001;
+      const ramp = 1 / (1 + Math.exp(-(age - 6) / 2.4));
+      const decayIdx = VERSIONS.indexOf(v);
+      const supersede = VERSIONS.slice(0, decayIdx).reduce((acc, nv) => {
+        const nage = nv.released - (MAX_DAYS - 1 - di);
+        return acc * (nage < 0 ? 1 : 1 - 0.72 / (1 + Math.exp(-(nage - 7) / 2.6)));
+      }, 1);
+      return Math.max(0.001, ramp * supersede * (1 + (r() - 0.5) * 0.06));
+    });
+    const other = Math.max(0.02, 0.30 - di * 0.004 + (r() - 0.5) * 0.01);
+    const tot = raw.reduce((a, b) => a + b, 0) + other;
+    return { date: d, shares: raw.map(x => 100 * x / tot), other: 100 * other / tot };
+  });
+  // DAU
+  const dau = days.map((d, di) => Math.round((418000 + di * 900 + (r() - 0.5) * 22000) * scale));
+  // crash-free per version per day
+  const crashBase = [99.62, 99.44, 99.51, 99.38, 99.12];
+  const crashFree = days.map((d, di) =>
+    VERSIONS.map((v, vi) => {
+      const age = v.released - (MAX_DAYS - 1 - di);
+      const settle = age < 0 ? 0 : Math.min(0.18, age * 0.015); // stabilises after release
+      return Math.min(99.95, crashBase[vi] + settle + (r() - 0.5) * 0.10);
+    })
+  );
+  // retention curves per version
+  const retDays = [1, 3, 7, 14, 30];
+  const retBase = [
+    [41.8, 27.2, 18.9, 13.1, 8.4],
+    [39.6, 25.8, 17.7, 12.2, 7.8],
+    [40.2, 26.1, 18.0, 12.5, 8.0],
+    [38.9, 25.0, 17.1, 11.8, 7.5],
+    [38.1, 24.4, 16.6, 11.4, 7.2],
+  ].map(row => row.map(x => +(x * (1 + (r() - 0.5) * 0.03)).toFixed(1)));
+  // FTUE funnel latest vs previous
+  const funnel = {
+    steps: FTUE_STEPS,
+    latest: [100, 96.4, 88.7, 82.9, 74.6, 61.2, 41.8].map(x => +(x * (1 + (r() - 0.5) * 0.015)).toFixed(1)),
+    previous: [100, 95.8, 86.1, 79.4, 70.8, 57.9, 39.6].map(x => +(x * (1 + (r() - 0.5) * 0.015)).toFixed(1)),
+  };
+  funnel.latest[0] = 100; funnel.previous[0] = 100;
+  return { days, adoption, dau, crashFree, retDays, retBase, funnel };
+}
+
+// --- tiny SVG helpers ---------------------------------------------
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function htmlEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function niceTicks(min, max, count) {
+  const span = max - min || 1;
+  const step0 = span / Math.max(1, count);
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  let step = mag;
+  for (const m of [1, 2, 2.5, 5, 10]) if (step0 <= m * mag) { step = m * mag; break; }
+  const t0 = Math.ceil(min / step) * step;
+  const out = [];
+  for (let t = t0; t <= max + 1e-9; t += step) out.push(+t.toFixed(6));
+  return out;
+}
+
+// --- generic multi-line chart with crosshair tooltip ----------------
+// cfg: {box, xLabels[], series:[{name,color,values[],deemph?}], yFmt, yMin?, yMax?, endLabelIdx?}
+function lineChart(cfg) {
+  const W = 560, H = 240, M = { t: 12, r: 66, b: 26, l: 44 };
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+  const n = cfg.xLabels.length;
+  const allVals = cfg.series.flatMap(s => s.values).filter(v => v != null);
+  let lo = cfg.yMin !== undefined ? cfg.yMin : Math.min(...allVals);
+  let hi = cfg.yMax !== undefined ? cfg.yMax : Math.max(...allVals);
+  if (cfg.yMin === undefined) lo = Math.max(0, lo - (hi - lo) * 0.12);
+  if (cfg.yMax === undefined) hi = hi + (hi - lo) * 0.10;
+  const X = i => M.l + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const Y = v => M.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
+
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+
+  // gridlines + y ticks
+  for (const t of niceTicks(lo, hi, 4)) {
+    svg.appendChild(svgEl("line", { x1: M.l, x2: W - M.r, y1: Y(t), y2: Y(t), stroke: "var(--grid)", "stroke-width": 1 }));
+    const tx = svgEl("text", { x: M.l - 6, y: Y(t) + 3.5, "text-anchor": "end", class: "axis-t" });
+    tx.textContent = cfg.yFmt(t);
+    svg.appendChild(tx);
+  }
+  // baseline
+  svg.appendChild(svgEl("line", { x1: M.l, x2: W - M.r, y1: M.t + ih, y2: M.t + ih, stroke: "var(--baseline)", "stroke-width": 1 }));
+  // x labels (sparse)
+  const step = Math.max(1, Math.ceil(n / 6));
+  for (let i = 0; i < n; i += step) {
+    const tx = svgEl("text", { x: X(i), y: H - 8, "text-anchor": "middle", class: "axis-t" });
+    tx.textContent = cfg.xLabels[i];
+    svg.appendChild(tx);
+  }
+  // series paths (de-emphasised first so accents draw on top)
+  const ordered = cfg.series.slice().sort((a, b) => (a.deemph ? 0 : 1) - (b.deemph ? 0 : 1));
+  for (const s of ordered) {
+    let dPath = "";
+    s.values.forEach((v, i) => { if (v != null) dPath += (dPath ? " L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); });
+    svg.appendChild(svgEl("path", {
+      d: dPath, fill: "none", stroke: s.deemph ? "var(--deemph)" : s.color,
+      "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+    }));
+    // end marker with surface ring on the emphasized series
+    const last = s.values.length - 1;
+    if (!s.deemph && s.values[last] != null) {
+      svg.appendChild(svgEl("circle", { cx: X(last), cy: Y(s.values[last]), r: 4.5, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2 }));
+    }
+  }
+  // selective direct end labels (avoid collisions: only place if free)
+  const placed = [];
+  const byEnd = cfg.series.filter(s => !s.deemph && s.values[n - 1] != null)
+    .sort((a, b) => b.values[n - 1] - a.values[n - 1]);
+  const labelSet = cfg.endLabelIdx ? byEnd.filter((s, i) => cfg.endLabelIdx.includes(s.name) || i === 0) : byEnd;
+  for (const s of labelSet) {
+    let y = Y(s.values[n - 1]) + 3.5;
+    if (placed.some(p => Math.abs(p - y) < 12)) continue; // no stacked collisions — legend carries it
+    placed.push(y);
+    const tx = svgEl("text", { x: W - M.r + 8, y, class: "dlabel" });
+    tx.textContent = s.name;
+    svg.appendChild(tx);
+  }
+
+  // crosshair + tooltip
+  const cross = svgEl("line", { y1: M.t, y2: M.t + ih, stroke: "var(--baseline)", "stroke-width": 1, opacity: 0 });
+  svg.appendChild(cross);
+  const hit = svgEl("rect", { x: M.l, y: M.t, width: iw, height: ih, fill: "transparent" });
+  svg.appendChild(hit);
+
+  cfg.box.appendChild(svg);
+  const tt = htmlEl("div", "tooltip");
+  cfg.box.appendChild(tt);
+
+  function showAt(i, clientX, clientY) {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i));
+    cross.setAttribute("opacity", 1);
+    tt.textContent = "";
+    tt.appendChild(htmlEl("div", "tt-title", cfg.xTooltip ? cfg.xTooltip[i] : cfg.xLabels[i]));
+    for (const s of cfg.series) {
+      if (s.values[i] == null) continue;
+      const row = htmlEl("div", "tt-row");
+      const key = htmlEl("span", "tt-key");
+      key.style.background = s.deemph ? "var(--deemph)" : s.color;
+      row.appendChild(key);
+      row.appendChild(htmlEl("span", "tt-name", s.name));
+      row.appendChild(htmlEl("span", "tt-val", cfg.yFmt(s.values[i], true)));
+      tt.appendChild(row);
+    }
+    const bb = cfg.box.getBoundingClientRect();
+    tt.style.display = "block";
+    const px = clientX - bb.left, py = clientY - bb.top;
+    const ttw = tt.offsetWidth;
+    tt.style.left = Math.min(Math.max(4, px + 14), bb.width - ttw - 4) + "px";
+    tt.style.top = Math.max(4, py - tt.offsetHeight - 10) + "px";
+  }
+  function hide() { cross.setAttribute("opacity", 0); tt.style.display = "none"; }
+  hit.addEventListener("pointermove", ev => {
+    const bb = svg.getBoundingClientRect();
+    const fx = (ev.clientX - bb.left) / bb.width * W;
+    const i = Math.round((fx - M.l) / (iw || 1) * (n - 1));
+    if (i >= 0 && i < n) showAt(Math.max(0, Math.min(n - 1, i)), ev.clientX, ev.clientY);
+  });
+  hit.addEventListener("pointerleave", hide);
+  hit.setAttribute("tabindex", "0");
+  let focusIdx = n - 1;
+  hit.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft") focusIdx = Math.max(0, focusIdx - 1);
+    else if (ev.key === "ArrowRight") focusIdx = Math.min(n - 1, focusIdx + 1);
+    else return;
+    ev.preventDefault();
+    const bb = svg.getBoundingClientRect();
+    showAt(focusIdx, bb.left + X(focusIdx) / W * bb.width, bb.top + 40);
+  });
+  hit.addEventListener("blur", hide);
+}
+
+// --- grouped horizontal bar (funnel compare) ------------------------
+function funnelChart(box, funnel, names, colors) {
+  const rows = funnel.steps.length;
+  const barH = 13, gap = 2, groupPad = 12;
+  const rowH = barH * 2 + gap + groupPad;
+  const M = { t: 6, r: 52, b: 6, l: 108 };
+  const W = 560, H = M.t + rows * rowH + M.b;
+  const iw = W - M.l - M.r;
+  const X = v => M.l + (v / 100) * iw;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+
+  // vertical gridlines at 0/25/50/75/100
+  for (const t of [0, 25, 50, 75, 100]) {
+    svg.appendChild(svgEl("line", { x1: X(t), x2: X(t), y1: M.t, y2: H - M.b, stroke: t === 0 ? "var(--baseline)" : "var(--grid)", "stroke-width": 1 }));
+  }
+
+  const tt = htmlEl("div", "tooltip");
+  const seriesVals = [funnel.latest, funnel.previous];
+
+  funnel.steps.forEach((stepName, i) => {
+    const y0 = M.t + i * rowH + groupPad / 2;
+    const lab = svgEl("text", { x: M.l - 8, y: y0 + barH + gap / 2 + 4, "text-anchor": "end", class: "axis-t" });
+    lab.textContent = stepName;
+    svg.appendChild(lab);
+
+    [0, 1].forEach(si => {
+      const v = seriesVals[si][i];
+      const y = y0 + si * (barH + gap);
+      const w = Math.max(2, X(v) - X(0));
+      // rounded data-end (right), square baseline (left)
+      const rr = 4;
+      const path = `M ${X(0)} ${y} H ${X(0) + w - rr} Q ${X(0) + w} ${y} ${X(0) + w} ${y + rr}
+                    V ${y + barH - rr} Q ${X(0) + w} ${y + barH} ${X(0) + w - rr} ${y + barH} H ${X(0)} Z`;
+      const bar = svgEl("path", { d: path, fill: colors[si] });
+      bar.style.cursor = "default";
+      svg.appendChild(bar);
+      // value outside the bar end (primary series only — selective labeling)
+      if (si === 0) {
+        const tx = svgEl("text", { x: X(v) + 6, y: y + barH - 3, class: "dlabel" });
+        tx.textContent = fmtPct(v, 1);
+        svg.appendChild(tx);
+      }
+      // hit area taller than the mark
+      const hit = svgEl("rect", { x: M.l, y: y - 2, width: iw, height: barH + 4, fill: "transparent" });
+      hit.addEventListener("pointermove", ev => {
+        tt.textContent = "";
+        tt.appendChild(htmlEl("div", "tt-title", stepName));
+        [0, 1].forEach(k => {
+          const row = htmlEl("div", "tt-row");
+          const key = htmlEl("span", "tt-key"); key.style.background = colors[k];
+          row.appendChild(key);
+          row.appendChild(htmlEl("span", "tt-name", names[k]));
+          row.appendChild(htmlEl("span", "tt-val", fmtPct(seriesVals[k][i], 1)));
+          tt.appendChild(row);
+        });
+        const bb = box.getBoundingClientRect();
+        tt.style.display = "block";
+        const px = ev.clientX - bb.left;
+        tt.style.left = Math.min(Math.max(4, px + 14), bb.width - tt.offsetWidth - 4) + "px";
+        tt.style.top = Math.max(4, ev.clientY - bb.top - tt.offsetHeight - 10) + "px";
+      });
+      hit.addEventListener("pointerleave", () => { tt.style.display = "none"; });
+      svg.appendChild(hit);
+    });
+  });
+
+  box.appendChild(svg);
+  box.appendChild(tt);
+}
+
+// --- legend / table helpers ----------------------------------------
+function renderLegend(el2, items, mark) {
+  el2.textContent = "";
+  for (const it of items) {
+    const k = htmlEl("span", "key");
+    const sw = htmlEl("span", mark === "line" ? "ln" : "sw");
+    sw.style.background = it.color;
+    k.appendChild(sw);
+    k.appendChild(document.createTextNode(it.name));
+    el2.appendChild(k);
+  }
+}
+function renderTable(el2, head, rows) {
+  el2.textContent = "";
+  const t = htmlEl("table", "data");
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+  for (const h of head) { const th = document.createElement("th"); th.textContent = h; trh.appendChild(th); }
+  thead.appendChild(trh); t.appendChild(thead);
+  const tb = document.createElement("tbody");
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    for (const c of r) { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  el2.appendChild(t);
+}
+
+// --- sparkline for stat tiles ---------------------------------------
+function sparkline(values, color) {
+  const W = 64, H = 26, n = values.length;
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const X = i => 2 + (i / (n - 1)) * (W - 4);
+  const Y = v => 2 + (H - 4) * (1 - (v - lo) / (hi - lo || 1));
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: "spark", "aria-hidden": "true" });
+  let d = "";
+  values.forEach((v, i) => { d += (d ? " L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); });
+  svg.appendChild(svgEl("path", { d, fill: "none", stroke: "var(--deemph)", "stroke-width": 1.5 }));
+  const li = n - 1;
+  svg.appendChild(svgEl("circle", { cx: X(li), cy: Y(values[li]), r: 2.5, fill: color }));
+  return svg;
+}
+
+function statTile(cfg) {
+  const t = htmlEl("div", "tile");
+  t.setAttribute("data-metric-id", cfg.metricId);
+  t.appendChild(htmlEl("div", "t-label", cfg.label));
+  const row = htmlEl("div", "t-row");
+  row.appendChild(htmlEl("div", "t-value", cfg.value));
+  if (cfg.spark) row.appendChild(sparkline(cfg.spark, "var(--series-1)"));
+  t.appendChild(row);
+  if (cfg.delta !== undefined) {
+    const up = cfg.delta >= 0;
+    const good = cfg.upIsGood ? up : !up;
+    const d = htmlEl("div", "t-delta " + (up ? "up-" : "down-") + (good ? "good" : "bad"));
+    d.textContent = (up ? "▲ " : "▼ ") + cfg.deltaFmt(Math.abs(cfg.delta));
+    const vs = htmlEl("span", "vs", " vs " + cfg.vs);
+    d.appendChild(vs);
+    t.appendChild(d);
+  }
+  return t;
+}
+
+// --- app state + render ---------------------------------------------
+const state = { days: 30, platform: "all" };
+
+function colorOf(i) { return `var(${SERIES_VARS[i]})`; }
+
+function render() {
+  const D = buildData(state.platform);
+  const cut = state.days;
+  const sel = idx => idx >= MAX_DAYS - cut;
+  const days = D.days.filter((_, i) => sel(i));
+  const xLabels = days.map(fmtDate);
+  const xTooltip = days.map(d => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+
+  // ---- tiles ----
+  const tiles = document.getElementById("tiles");
+  tiles.textContent = "";
+  const latest = VERSIONS[0].id, prev = VERSIONS[1].id;
+  const lastIdx = MAX_DAYS - 1;
+  const adoptNow = D.adoption[lastIdx].shares[0];
+  const adoptWk = D.adoption[lastIdx - 7].shares[0];
+  const cfNow = D.crashFree[lastIdx][0], cfPrev = D.crashFree[lastIdx][1];
+  const dauNow = D.dau[lastIdx];
+  const dauSpark = D.dau.slice(MAX_DAYS - 12);
+  const d1L = D.retBase[0][0], d1P = D.retBase[1][0];
+  const ftueL = D.funnel.latest[4], ftueP = D.funnel.previous[4];
+
+  tiles.appendChild(statTile({ metricId: "kpi_latest_version", label: "Latest release", value: "v" + latest }));
+  tiles.appendChild(statTile({
+    metricId: "kpi_latest_adoption", label: "Adoption of v" + latest, value: fmtPct(adoptNow),
+    delta: adoptNow - adoptWk, upIsGood: true, deltaFmt: v => fmtPct(v) , vs: "7d ago",
+    spark: D.adoption.slice(MAX_DAYS - 12).map(a => a.shares[0]),
+  }));
+  tiles.appendChild(statTile({
+    metricId: "kpi_crash_free", label: "Crash-free sessions (v" + latest + ")", value: fmtPct(cfNow, 2),
+    delta: cfNow - cfPrev, upIsGood: true, deltaFmt: v => v.toFixed(2) + " pp", vs: "v" + prev,
+    spark: D.crashFree.slice(MAX_DAYS - 12).map(r => r[0]),
+  }));
+  tiles.appendChild(statTile({
+    metricId: "kpi_d1_retention", label: "D1 retention (v" + latest + ")", value: fmtPct(d1L),
+    delta: d1L - d1P, upIsGood: true, deltaFmt: v => v.toFixed(1) + " pp", vs: "v" + prev,
+  }));
+  tiles.appendChild(statTile({
+    metricId: "kpi_ftue_completion", label: "FTUE completion (v" + latest + ")", value: fmtPct(ftueL),
+    delta: ftueL - ftueP, upIsGood: true, deltaFmt: v => v.toFixed(1) + " pp", vs: "v" + prev,
+  }));
+  tiles.appendChild(statTile({
+    metricId: "kpi_dau", label: "DAU", value: fmtK(dauNow),
+    delta: (dauNow - D.dau[lastIdx - 7]) / D.dau[lastIdx - 7] * 100, upIsGood: true,
+    deltaFmt: v => v.toFixed(1) + "%", vs: "7d ago", spark: dauSpark,
+  }));
+
+  // ---- charts ----
+  const cards = document.querySelectorAll(".card[data-metric-id]");
+  for (const c of cards) {
+    const box = c.querySelector("[data-chart]");
+    if (box) box.textContent = "";
+  }
+
+  // adoption
+  {
+    const card = document.querySelector('[data-metric-id="adoption_by_version"]');
+    const series = VERSIONS.map((v, i) => ({
+      name: "v" + v.id, color: colorOf(i),
+      values: D.adoption.filter((_, i2) => sel(i2)).map(a => +a.shares[i].toFixed(1)),
+    }));
+    series.push({ name: OTHER, color: "var(--deemph)", deemph: true, values: D.adoption.filter((_, i2) => sel(i2)).map(a => +a.other.toFixed(1)) });
+    renderLegend(card.querySelector("[data-legend]"), series.map(s => ({ name: s.name, color: s.deemph ? "var(--deemph)" : s.color })), "line");
+    lineChart({ box: card.querySelector("[data-chart]"), xLabels, xTooltip, series, yMin: 0, yFmt: (v, tip) => tip ? fmtPct(v) : Math.round(v) + "%" });
+    renderTable(card.querySelector("[data-table]"), ["Date", ...series.map(s => s.name)],
+      days.map((d, i) => [fmtDate(d), ...series.map(s => fmtPct(s.values[i]))]));
+  }
+
+  // crash-free
+  {
+    const card = document.querySelector('[data-metric-id="crash_free_sessions_by_version"]');
+    const cf = D.crashFree.filter((_, i2) => sel(i2));
+    const series = VERSIONS.slice(0, 4).map((v, i) => ({
+      name: "v" + v.id, color: colorOf(i),
+      values: cf.map(r => +r[i].toFixed(2)),
+    }));
+    renderLegend(card.querySelector("[data-legend]"), series, "line");
+    lineChart({ box: card.querySelector("[data-chart]"), xLabels, xTooltip, series, yMin: 98.8, yMax: 100, yFmt: (v, tip) => tip ? v.toFixed(2) + "%" : v.toFixed(1) + "%" });
+    renderTable(card.querySelector("[data-table]"), ["Date", ...series.map(s => s.name)],
+      days.map((d, i) => [fmtDate(d), ...series.map(s => fmtPct(s.values[i], 2))]));
+  }
+
+  // retention
+  {
+    const card = document.querySelector('[data-metric-id="retention_curve_by_version"]');
+    const series = VERSIONS.slice(0, 4).map((v, i) => ({
+      name: "v" + v.id, color: colorOf(i), values: D.retBase[i],
+    }));
+    renderLegend(card.querySelector("[data-legend]"), series, "line");
+    lineChart({
+      box: card.querySelector("[data-chart]"),
+      xLabels: D.retDays.map(d => "D" + d), series, yMin: 0,
+      yFmt: (v, tip) => tip ? fmtPct(v) : Math.round(v) + "%",
+    });
+    renderTable(card.querySelector("[data-table]"), ["Version", ...D.retDays.map(d => "D" + d)],
+      series.map(s => [s.name, ...s.values.map(v => fmtPct(v))]));
+  }
+
+  // funnel
+  {
+    const card = document.querySelector('[data-metric-id="ftue_funnel_version_compare"]');
+    const names = ["v" + latest, "v" + prev];
+    const colors = [getComputedStyle(document.documentElement).getPropertyValue("--series-1").trim() || "#2a78d6",
+                    getComputedStyle(document.documentElement).getPropertyValue("--deemph").trim() || "#c3c2b7"];
+    renderLegend(card.querySelector("[data-legend]"), [{ name: names[0], color: "var(--series-1)" }, { name: names[1], color: "var(--deemph)" }], "rect");
+    funnelChart(card.querySelector("[data-chart]"), D.funnel, names, ["var(--series-1)", "var(--deemph)"]);
+    renderTable(card.querySelector("[data-table]"), ["Step", names[0], names[1], "Δ (pp)"],
+      D.funnel.steps.map((s, i) => [s, fmtPct(D.funnel.latest[i]), fmtPct(D.funnel.previous[i]), (D.funnel.latest[i] - D.funnel.previous[i]).toFixed(1)]));
+  }
+
+  // summary table
+  {
+    const el2 = document.getElementById("summaryTbl");
+    el2.textContent = "";
+    const t = htmlEl("table", "data");
+    const thead = document.createElement("thead");
+    const trh = document.createElement("tr");
+    for (const h of ["Version", "Released", "Adoption (now)", "Crash-free", "D1", "D7", "FTUE done", "Trend"]) {
+      const th = document.createElement("th"); th.textContent = h; trh.appendChild(th);
+    }
+    thead.appendChild(trh); t.appendChild(thead);
+    const tb = document.createElement("tbody");
+    VERSIONS.forEach((v, i) => {
+      const tr = document.createElement("tr");
+      const td0 = document.createElement("td");
+      const chip = htmlEl("span", "vchip");
+      const dot = htmlEl("span", "dot"); dot.style.background = colorOf(i);
+      chip.appendChild(dot); chip.appendChild(document.createTextNode("v" + v.id));
+      td0.appendChild(chip); tr.appendChild(td0);
+      const rel = new Date(END_DATE.getTime() - v.released * 86400000);
+      const cells = [
+        isoDate(rel),
+        fmtPct(D.adoption[lastIdx].shares[i]),
+        fmtPct(D.crashFree[lastIdx][i], 2),
+        fmtPct(D.retBase[i][0]),
+        fmtPct(D.retBase[i][2]),
+        i === 0 ? fmtPct(D.funnel.latest[4]) : i === 1 ? fmtPct(D.funnel.previous[4]) : "—",
+      ];
+      for (const c of cells) { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }
+      const tdT = document.createElement("td");
+      tdT.appendChild(sparkline(D.adoption.slice(MAX_DAYS - 12).map(a => a.shares[i]), colorOf(i)));
+      tr.appendChild(tdT);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    el2.appendChild(t);
+  }
+
+  document.getElementById("stamp").textContent =
+    "Sample data through " + END_DATE.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +
+    " · " + (state.platform === "all" ? "All platforms" : state.platform === "ios" ? "iOS" : "Android") +
+    " · last " + state.days + " days";
+}
+
+// ---- filters ----
+document.getElementById("rangeGrp").addEventListener("click", ev => {
+  const b = ev.target.closest("button.seg");
+  if (!b) return;
+  for (const x of document.querySelectorAll("#rangeGrp .seg")) x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  state.days = +b.dataset.days;
+  render();
+});
+document.getElementById("platformSel").addEventListener("change", ev => {
+  state.platform = ev.target.value;
+  render();
+});
+
+// ---- theme toggle ----
+const themeBtn = document.getElementById("themeBtn");
+const THEMES = ["auto", "light", "dark"];
+let themeIdx = 0;
+themeBtn.addEventListener("click", () => {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  const t = THEMES[themeIdx];
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  themeBtn.textContent = "Theme: " + t;
+  render(); // funnel resolves computed colors
+});
+
+render();
+</script>
+</body>
+</html>
